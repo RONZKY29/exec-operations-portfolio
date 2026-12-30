@@ -7,6 +7,9 @@ import { EASE } from "./ui";
 /* ---------- loader readiness: entrance choreography waits for the curtain ---------- */
 
 export function markReady() {
+  // ready implies unlocked — the inline head script may have locked scrolling
+  // before hydration (see layout.tsx)
+  document.documentElement.classList.remove("exec-locked");
   if (document.documentElement.classList.contains("exec-ready")) return;
   document.documentElement.classList.add("exec-ready");
   window.dispatchEvent(new Event("exec:ready"));
@@ -21,8 +24,12 @@ export function useLoaderReady() {
     }
     const on = () => setReady(true);
     window.addEventListener("exec:ready", on);
-    // safety: never leave the hero invisible, whatever happens to the loader
-    const t = setTimeout(on, 4000);
+    // safety: never leave the hero invisible or the page locked, whatever
+    // happens to the loader (markReady also lifts the head-script lock)
+    const t = setTimeout(() => {
+      markReady();
+      on();
+    }, 4000);
     return () => {
       window.removeEventListener("exec:ready", on);
       clearTimeout(t);
