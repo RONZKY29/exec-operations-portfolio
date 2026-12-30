@@ -348,12 +348,43 @@ export function Contact() {
   const [company, setCompany] = useState("");
   const [need, setNeed] = useState(NEEDS[0]);
   const [ctx, setCtx] = useState("");
+  const [hp, setHp] = useState(""); // honeypot — humans never see it
+  const [status, setStatus] = useState<"idle" | "sending" | "sent">("idle");
+  const [hint, setHint] = useState("");
   const sec = useRef<HTMLElement>(null);
   const inView = useInView(sec, { margin: "-10%" });
   const reduce = useReducedMotion();
-  const send = () => {
+  const mailtoFallback = () => {
     const body = encodeURIComponent(`Name: ${name}\nWork email: ${email}\nCompany: ${company}\nNeed: ${need}\n\n${ctx}`);
     window.location.href = `mailto:ronricmanguiat29@gmail.com?subject=${encodeURIComponent("Working together — " + (company || name || "inquiry"))}&body=${body}`;
+  };
+  const send = async () => {
+    if (status === "sending") return;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || ctx.trim().length < 10) {
+      setHint("Add a valid email and a few lines of context, and I'll take it from there.");
+      return;
+    }
+    setHint("");
+    setStatus("sending");
+    try {
+      const res = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, email, company, need, message: ctx, website: hp }),
+      });
+      if (res.ok) {
+        setStatus("sent");
+        return;
+      }
+      // not configured / rate limited / down — open the visitor's email app instead
+      setStatus("idle");
+      setHint("Direct send is unavailable right now — I've opened your email app pre-filled; or write me at the address below.");
+      mailtoFallback();
+    } catch {
+      setStatus("idle");
+      setHint("Direct send is unavailable right now — I've opened your email app pre-filled; or write me at the address below.");
+      mailtoFallback();
+    }
   };
   return (
     <section ref={sec} id="contact" className="relative isolate overflow-hidden border-t border-line pt-16">
@@ -383,13 +414,35 @@ export function Contact() {
             <Kicker n="09">Contact</Kicker>
             <H2>Let&apos;s make your business <Em>run better.</Em></H2>
             <p className="mx-auto mb-10 max-w-xl text-[15px] leading-relaxed text-soft">
-              Tell me a little about your business and what&apos;s eating your time.
-              This form opens your email app with everything pre-filled — nothing is
-              sent from this site.
+              Tell me a little about your business and what&apos;s eating your time —
+              it goes straight to my inbox, and I reply within one business day.
             </p>
           </Reveal>
           <Reveal delay={0.1}>
-            <div className="rounded-2xl border border-line bg-surface p-6 text-left shadow-xl shadow-brand/5 md:p-8">
+            <div className="relative rounded-2xl border border-line bg-surface p-6 text-left shadow-xl shadow-brand/5 md:p-8">
+              {status === "sent" ? (
+                <div className="py-10 text-center">
+                  <span className="relative mx-auto mb-5 flex h-2.5 w-2.5">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand opacity-60" />
+                    <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-brand" />
+                  </span>
+                  <h3 className="mb-2 font-serif text-2xl italic text-ink">Message sent.</h3>
+                  <p className="mx-auto max-w-sm text-[14px] leading-relaxed text-soft">
+                    Thank you{name.trim() ? `, ${name.trim().split(" ")[0]}` : ""} — it&apos;s in my inbox.
+                    You&apos;ll hear from me within one business day.
+                  </p>
+                </div>
+              ) : (
+              <>
+              <input
+                value={hp}
+                onChange={(e) => setHp(e.target.value)}
+                name="website"
+                tabIndex={-1}
+                autoComplete="off"
+                aria-hidden="true"
+                className="absolute -left-[9999px] h-px w-px opacity-0"
+              />
               <div className="mb-4 grid gap-4 sm:grid-cols-2">
                 <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" aria-label="Your name"
                   className="min-w-0 rounded-xl border border-line bg-bg px-4 py-3 text-[14px] text-ink placeholder-soft outline-none transition focus:border-brand focus:shadow-[0_0_0_3px_rgb(var(--brand)/0.12)]" />
@@ -414,9 +467,18 @@ export function Contact() {
                   ronricmanguiat29@gmail.com
                 </a>
                 <Magnetic>
-                  <Btn onClick={send} primary className="hover:shadow-[0_0_24px_rgb(var(--brand)/0.25)]">Let&apos;s work together →</Btn>
+                  <Btn onClick={send} primary className="hover:shadow-[0_0_24px_rgb(var(--brand)/0.25)]">
+                    {status === "sending" ? "Sending…" : "Let\u2019s work together →"}
+                  </Btn>
                 </Magnetic>
               </div>
+              {hint && (
+                <p role="status" className="mt-4 text-[12.5px] leading-relaxed text-brand">
+                  {hint}
+                </p>
+              )}
+              </>
+              )}
             </div>
           </Reveal>
         </div>
