@@ -224,6 +224,15 @@ const SKILLS = [
   ["Executive Intelligence", "Management dashboards, automated reports, meeting summaries and decision support.", "Decisions made with the numbers in hand."],
 ] as const;
 
+/* the daily stack — CRM and executive tooling first; from the real resume */
+const STACK: [string, string[]][] = [
+  ["CRM & client operations", ["HubSpot", "GoHighLevel"]],
+  ["Executive & scheduling", ["Gmail", "Google Calendar", "Slack"]],
+  ["Projects & documentation", ["ClickUp", "Asana", "Notion", "Google Docs"]],
+  ["Reporting & data", ["Google Sheets", "Excel"]],
+  ["Automation & AI", ["Zapier", "Make", "n8n", "Apps Script", "Claude", "ChatGPT"]],
+];
+
 export function Expertise() {
   const [open, setOpen] = useState(0);
   return (
@@ -274,6 +283,34 @@ export function Expertise() {
           </Reveal>
         ))}
       </div>
+
+      {/* the daily stack */}
+      <Reveal className="mt-12">
+        <p className="mb-5 font-mono text-[11px] uppercase tracking-[0.28em] text-gold">The daily stack</p>
+        <div className="rounded-2xl border border-line bg-surface px-6 md:px-8">
+          {STACK.map(([group, tools]) => (
+            <div
+              key={group}
+              className="grid gap-x-6 gap-y-2.5 border-b border-line py-4 last:border-b-0 sm:grid-cols-[220px_1fr] sm:items-center"
+            >
+              <p className="font-mono text-[10.5px] uppercase leading-relaxed tracking-[0.15em] text-soft">{group}</p>
+              <div className="flex flex-wrap gap-2">
+                {tools.map((t) => (
+                  <span
+                    key={t}
+                    className="rounded-full border border-line px-3.5 py-1 text-[12.5px] text-soft transition hover:border-soft hover:text-ink"
+                  >
+                    {t}
+                  </span>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+        <p className="mt-4 max-w-2xl text-[13px] italic leading-relaxed text-soft">
+          Tool-agnostic by design — I work in your stack; these are the ones already worn in.
+        </p>
+      </Reveal>
     </section>
   );
 }
