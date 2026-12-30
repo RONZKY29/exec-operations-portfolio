@@ -1,9 +1,11 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { useRef, useState } from "react";
+import { motion, AnimatePresence, useMotionValue, useSpring, useTransform, useScroll, useReducedMotion } from "framer-motion";
 import { Reveal, Kicker, H2, Em, Card, Btn, EASE } from "./ui";
+import { MaskedLine, Counter, Magnetic, useLoaderReady } from "./fx";
+import Atmosphere from "./Atmosphere";
 
 /* ================= HERO ================= */
 
@@ -13,63 +15,147 @@ const LINES: { pre: string; em: string }[] = [
   { pre: "Transforming ", em: "businesses." },
 ];
 
-export function Hero() {
+const rise = (d: number) => ({
+  hidden: { opacity: 0, y: 16 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.65, delay: d, ease: EASE } },
+});
+
+const STATS: [number, string, string][] = [
+  [7, "", "organizations"],
+  [6, "", "industries"],
+  [5, "+", "years, since 2021"],
+];
+
+function Portrait() {
+  const mx = useMotionValue(0.5);
+  const my = useMotionValue(0.5);
+  const rX = useSpring(useTransform(my, [0, 1], [4.5, -4.5]), { stiffness: 150, damping: 18 });
+  const rY = useSpring(useTransform(mx, [0, 1], [-6.5, 6.5]), { stiffness: 150, damping: 18 });
+  const shineX = useTransform(mx, [0, 1], ["20%", "80%"]);
+
   return (
-    <section id="top" className="mx-auto grid max-w-6xl items-center gap-12 px-6 pb-20 pt-32 md:grid-cols-5 md:pt-36">
-      <div className="md:col-span-3">
-        <motion.p
-          initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}
-          className="mb-5 font-mono text-[11px] uppercase tracking-[0.28em] text-gold"
-        >
-          Ronric Manguiat — Executive Operations &amp; Business Transformation Specialist
-        </motion.p>
-        <h1 className="mb-6 text-[34px] font-medium leading-[1.14] text-ink sm:text-[44px] md:text-[54px]">
-          {LINES.map((l, i) => (
-            <span key={l.em} className="block overflow-hidden pb-[0.1em] -mb-[0.04em]">
-              <motion.span
-                className="block [text-wrap:balance]"
-                initial={{ y: "110%" }}
-                animate={{ y: 0 }}
-                transition={{ duration: 0.7, delay: 0.15 + i * 0.12, ease: EASE }}
-              >
-                {l.pre}
-                <Em>{l.em}</Em>
-              </motion.span>
-            </span>
-          ))}
-        </h1>
-        <motion.p
-          initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.55 }}
-          className="mb-8 max-w-lg text-[16px] leading-relaxed text-soft"
-        >
-          I bridge executive support, operational management, and technology to help
-          ambitious businesses operate smarter, grow efficiently, and scale with confidence.
-        </motion.p>
-        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.7 }} className="mb-5 flex flex-wrap gap-3">
-          <Btn href="#contact" primary>Let&apos;s work together</Btn>
-          <Btn href="#work">Explore my work →</Btn>
-        </motion.div>
-        <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.9 }} className="font-mono text-[11px] tracking-[0.06em] text-soft">
-          Executive support · cross-industry operations · business automation — 7 organizations · 6 industries · since 2021
-        </motion.p>
-      </div>
+    <div style={{ perspective: 1000 }}>
       <motion.div
-        initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.45, ease: EASE }}
-        className="relative mx-auto w-64 md:col-span-2 md:w-full md:max-w-sm"
+        style={{ rotateX: rX, rotateY: rY, transformStyle: "preserve-3d" }}
+        onPointerMove={(e) => {
+          if (e.pointerType !== "mouse" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+          const r = e.currentTarget.getBoundingClientRect();
+          mx.set((e.clientX - r.left) / r.width);
+          my.set((e.clientY - r.top) / r.height);
+        }}
+        onPointerLeave={() => {
+          mx.set(0.5);
+          my.set(0.5);
+        }}
+        className="relative overflow-hidden rounded-2xl border border-line bg-surface shadow-xl shadow-brand/10"
       >
-        <div className="overflow-hidden rounded-2xl border border-line bg-surface shadow-xl shadow-brand/10">
-          <div className="flex items-center justify-between px-4 py-2.5 font-mono text-[10px] uppercase tracking-[0.2em] text-soft">
-            <span>Ronric Manguiat</span>
-            <span>PH · GMT+8</span>
-          </div>
-          <Image src="/ron.jpg" alt="Ronric Manguiat" width={576} height={768} priority className="h-auto w-full" />
-          <div className="flex items-center justify-between px-4 py-2.5 font-mono text-[10px] uppercase tracking-[0.2em] text-soft">
-            <span>Available for engagements</span>
-            <span className="text-brand">●</span>
-          </div>
+        <div className="flex items-center justify-between px-4 py-2.5 font-mono text-[10px] uppercase tracking-[0.2em] text-soft">
+          <span>Ronric Manguiat</span>
+          <span>PH · GMT+8</span>
         </div>
-        <div aria-hidden className="absolute -inset-x-6 -bottom-4 -z-10 h-24 rounded-[50%] bg-brand/10 blur-2xl" />
+        <div className="relative">
+          <Image
+            src="/ron.jpg"
+            alt="Ronric Manguiat"
+            width={576}
+            height={768}
+            priority
+            className="h-auto w-full [filter:sepia(0.16)_saturate(0.82)_contrast(1.02)]"
+          />
+          <div aria-hidden className="absolute inset-0 bg-gradient-to-br from-gold/40 via-transparent to-brand/40 mix-blend-soft-light" />
+          <div aria-hidden className="absolute inset-0 bg-brand/[0.07] mix-blend-multiply dark:bg-brand/[0.05]" />
+          <motion.div
+            aria-hidden
+            className="absolute inset-0"
+            style={{
+              background: useTransform(
+                shineX,
+                (v) => `linear-gradient(105deg, transparent 38%, rgb(var(--surface) / 0.14) ${v}, transparent 62%)`
+              ),
+            }}
+          />
+        </div>
+        <div className="flex items-center justify-between px-4 py-2.5 font-mono text-[10px] uppercase tracking-[0.2em] text-soft">
+          <span>Available for engagements</span>
+          <span className="relative flex h-2 w-2">
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand opacity-60" />
+            <span className="relative inline-flex h-2 w-2 rounded-full bg-brand" />
+          </span>
+        </div>
       </motion.div>
+    </div>
+  );
+}
+
+export function Hero() {
+  const ready = useLoaderReady();
+  const reduce = useReducedMotion();
+  const sec = useRef<HTMLElement>(null);
+  const { scrollYProgress } = useScroll({ target: sec, offset: ["start start", "end start"] });
+  // style-bound motion values bypass MotionConfig, so gate parallax here
+  const photoY = useTransform(scrollYProgress, [0, 1], reduce ? [0, 0] : [0, 56]);
+  const textY = useTransform(scrollYProgress, [0, 1], reduce ? [0, 0] : [0, 26]);
+
+  return (
+    <section ref={sec} id="top" className="relative isolate overflow-hidden">
+      <div aria-hidden className="absolute inset-0 z-0">
+        <Atmosphere variant="hero" />
+      </div>
+      <div className="relative z-10 mx-auto grid max-w-6xl items-center gap-12 px-6 pb-20 pt-32 md:grid-cols-5 md:pt-36">
+        <motion.div style={{ y: textY }} className="md:col-span-3">
+          <motion.div initial="hidden" animate={ready ? "show" : "hidden"}>
+            <motion.p
+              variants={rise(0.02)}
+              className="mb-5 font-mono text-[11px] uppercase tracking-[0.28em] text-gold"
+            >
+              Ronric Manguiat — Executive Operations &amp; Business Transformation Specialist
+            </motion.p>
+            <h1 className="mb-6 text-[34px] font-medium leading-[1.14] text-ink sm:text-[44px] md:text-[54px]">
+              {LINES.map((l, i) => (
+                <MaskedLine key={l.em} delay={0.12 + i * 0.13}>
+                  {l.pre}
+                  <Em>{l.em}</Em>
+                </MaskedLine>
+              ))}
+            </h1>
+            <motion.p variants={rise(0.52)} className="mb-8 max-w-lg text-[16px] leading-relaxed text-soft">
+              I bridge executive support, operational management, and technology to help
+              ambitious businesses operate smarter, grow efficiently, and scale with confidence.
+            </motion.p>
+            <motion.div variants={rise(0.64)} className="mb-8 flex flex-wrap gap-3">
+              <Magnetic>
+                <Btn href="#contact" primary>Let&apos;s work together</Btn>
+              </Magnetic>
+              <Magnetic>
+                <Btn href="#work">Explore my work →</Btn>
+              </Magnetic>
+            </motion.div>
+            <motion.div variants={rise(0.76)} className="flex max-w-lg items-stretch gap-7 border-t border-line pt-5">
+              {STATS.map(([to, suffix, label]) => (
+                <div key={label}>
+                  <p className="font-serif text-[26px] leading-none text-ink md:text-[30px]">
+                    <Counter to={to} suffix={suffix} start={ready} />
+                  </p>
+                  <p className="mt-1.5 font-mono text-[9.5px] uppercase tracking-[0.14em] text-soft">{label}</p>
+                </div>
+              ))}
+              <p className="ml-auto hidden max-w-[150px] self-center text-right font-mono text-[9.5px] uppercase leading-relaxed tracking-[0.12em] text-soft sm:block">
+                Executive support · operations · automation
+              </p>
+            </motion.div>
+          </motion.div>
+        </motion.div>
+        <motion.div style={{ y: photoY }} className="relative mx-auto w-64 md:col-span-2 md:w-full md:max-w-sm">
+          <motion.div
+            initial={{ opacity: 0, y: 26, scale: 0.97 }}
+            animate={ready ? { opacity: 1, y: 0, scale: 1 } : undefined}
+            transition={{ duration: 0.85, delay: 0.4, ease: EASE }}
+          >
+            <Portrait />
+          </motion.div>
+          <div aria-hidden className="absolute -inset-x-6 -bottom-4 -z-10 h-24 rounded-[50%] bg-brand/10 blur-2xl" />
+        </motion.div>
+      </div>
     </section>
   );
 }
@@ -101,14 +187,15 @@ export function Pillars() {
   return (
     <section className="mx-auto max-w-6xl px-6 py-20">
       <Reveal>
-        <Kicker>Beyond executive support</Kicker>
+        <Kicker n="01">Beyond executive support</Kicker>
         <H2>More than support. A stronger <Em>operating system</Em> for your business.</H2>
       </Reveal>
       <div className="mt-10 grid items-stretch gap-6 md:grid-cols-3">
         {PILLARS.map((p, i) => (
           <Reveal key={p.t} delay={i * 0.08} className="flex min-w-0">
-            <Card>
-              <span className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-tint text-brand">
+            <Card className="group">
+              <span aria-hidden className="absolute inset-x-0 top-0 h-[2px] origin-left scale-x-0 bg-gradient-to-r from-gold/70 to-brand/50 transition-transform duration-500 ease-out group-hover:scale-x-100" />
+              <span className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-tint text-brand transition-colors duration-300 group-hover:bg-brand group-hover:text-bg">
                 <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                   <path d={p.icon} />
                 </svg>
@@ -142,7 +229,7 @@ export function Expertise() {
   return (
     <section id="expertise" className="mx-auto max-w-6xl px-6 py-20">
       <Reveal>
-        <Kicker>Expertise</Kicker>
+        <Kicker n="02">Expertise</Kicker>
         <H2>Eight capabilities. <Em>One operator.</Em></H2>
         <p className="mb-10 max-w-2xl text-[15px] leading-relaxed text-soft">
           Day-to-day I work with Google Workspace, CRMs, Slack, project trackers,
@@ -153,33 +240,37 @@ export function Expertise() {
       <div className="grid gap-3 md:grid-cols-2">
         {SKILLS.map(([t, body, outcome], i) => (
           <Reveal key={t} delay={(i % 2) * 0.06}>
-            <button
-              onClick={() => setOpen(open === i ? -1 : i)}
-              aria-expanded={open === i}
-              className={`w-full rounded-2xl border p-5 text-left transition ${open === i ? "border-brand bg-surface" : "border-line bg-surface hover:border-soft"}`}
-            >
-              <span className="flex items-center gap-3">
-                <span className="w-7 font-mono text-[11px] text-gold">{String(i + 1).padStart(2, "0")}</span>
+            {/* panel lives OUTSIDE the button: its text stays selectable and
+                the button's accessible name stays the title alone */}
+            <div className={`rounded-2xl border bg-surface transition ${open === i ? "border-brand" : "border-line hover:border-soft"}`}>
+              <button
+                onClick={() => setOpen(open === i ? -1 : i)}
+                aria-expanded={open === i}
+                aria-controls={`cap-${i}`}
+                className="flex w-full items-center gap-3 p-5 text-left"
+              >
+                <span className="w-7 font-serif text-[15px] italic text-gold">{String(i + 1).padStart(2, "0")}</span>
                 <span className="font-serif text-[17px] text-ink">{t}</span>
                 <span aria-hidden className={`ml-auto text-soft transition-transform duration-200 ${open === i ? "rotate-45" : ""}`}>
                   <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
                 </span>
-              </span>
+              </button>
               <AnimatePresence initial={false}>
                 {open === i && (
-                  <motion.span
+                  <motion.div
+                    id={`cap-${i}`}
                     initial={{ height: 0, opacity: 0 }}
                     animate={{ height: "auto", opacity: 1 }}
                     exit={{ height: 0, opacity: 0 }}
                     transition={{ duration: 0.3, ease: EASE }}
-                    className="block overflow-hidden"
+                    className="overflow-hidden"
                   >
-                    <span className="block pl-10 pt-3 text-[13.5px] leading-relaxed text-soft">{body}</span>
-                    <span className="block pl-10 pt-2 font-mono text-[10.5px] uppercase tracking-[0.15em] text-brand">→ {outcome}</span>
-                  </motion.span>
+                    <p className="px-5 pb-1 pl-[60px] text-[13.5px] leading-relaxed text-soft">{body}</p>
+                    <p className="px-5 pb-5 pl-[60px] pt-2 font-mono text-[10.5px] uppercase tracking-[0.15em] text-brand">→ {outcome}</p>
+                  </motion.div>
                 )}
               </AnimatePresence>
-            </button>
+            </div>
           </Reveal>
         ))}
       </div>
@@ -225,7 +316,7 @@ export function Industries() {
     <section id="industries" className="border-y border-line bg-tint/50 py-20">
       <div className="mx-auto max-w-6xl px-6">
         <Reveal>
-          <Kicker>Experience across industries</Kicker>
+          <Kicker n="03">Experience across industries</Kicker>
           <H2>Adaptable across businesses. <Em>Consistent in execution.</Em></H2>
           <p className="mb-10 max-w-2xl text-[15px] leading-relaxed text-soft">
             Four industries, anonymized and stated plainly — what the business needed,

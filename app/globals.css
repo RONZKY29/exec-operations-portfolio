@@ -10,7 +10,7 @@
   --ink: 32 45 40;          /* deep green-charcoal text */
   --soft: 82 99 91;         /* secondary text */
   --brand: 41 75 64;        /* forest green */
-  --gold: 150 122 78;       /* champagne, darkened for AA on ivory */
+  --gold: 124 100 63;       /* bronze-champagne — 5.05:1 on ivory, AA for the small mono labels */
   --line: 217 223 215;
   --tint: 233 237 230;      /* soft green-tinted surface */
 }
@@ -28,6 +28,17 @@
 html {
   scroll-behavior: smooth;
 }
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+html.exec-locked {
+  overflow: hidden;
+}
+
 body {
   background: rgb(var(--bg));
   color: rgb(var(--ink));
@@ -35,8 +46,35 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* stationery grain — sits above everything, imperceptible except as texture */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  pointer-events: none;
+  opacity: 0.05;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E");
+}
+.dark body::after {
+  mix-blend-mode: screen;
+  opacity: 0.035;
+}
+
+/* brand cursor replaces the native one (mouse + full motion only);
+   text fields keep their caret cursor */
+html.exec-has-cursor *:not(input):not(textarea):not(select) {
+  cursor: none;
+}
+
 section[id] {
   scroll-margin-top: 88px;
+}
+/* sections receive programmatic focus as anchor-scroll targets; they are not
+   operable, so no focus ring */
+section[id][tabindex="-1"] {
+  outline: none;
 }
 
 ::selection {
@@ -48,15 +86,11 @@ h1, h2, h3 {
   font-family: var(--font-fraunces), Georgia, serif;
 }
 
-p.leading-relaxed:not([class*="text-center"]) {
-  text-align: justify;
-  hyphens: auto;
-}
-
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
 }
 
 @media print {
   .reveal-wrap { opacity: 1 !important; transform: none !important; }
+  body::after { display: none; }
 }

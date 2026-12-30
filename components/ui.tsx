@@ -19,8 +19,13 @@ export function Reveal({ children, delay = 0, className = "" }: { children: Reac
   );
 }
 
-export function Kicker({ children }: { children: React.ReactNode }) {
-  return <p className="mb-3 font-mono text-[11px] uppercase tracking-[0.28em] text-gold">{children}</p>;
+export function Kicker({ children, n }: { children: React.ReactNode; n?: string }) {
+  return (
+    <p className="mb-3 font-mono text-[11px] uppercase tracking-[0.28em] text-gold">
+      {n && <span aria-hidden className="mr-2.5 text-soft">{n}</span>}
+      {children}
+    </p>
+  );
 }
 
 export function H2({ children }: { children: React.ReactNode }) {
@@ -31,9 +36,9 @@ export function Em({ children }: { children: React.ReactNode }) {
   return <em className="italic text-brand">{children}</em>;
 }
 
-export function Card({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+export function Card({ children, className = "", flush = false }: { children: React.ReactNode; className?: string; flush?: boolean }) {
   return (
-    <div className={`flex h-full w-full min-w-0 flex-col rounded-2xl border border-line bg-surface p-6 transition duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-brand/5 ${className}`}>
+    <div className={`relative flex h-full w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-surface ${flush ? "" : "p-6"} transition duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-brand/5 ${className}`}>
       {children}
     </div>
   );

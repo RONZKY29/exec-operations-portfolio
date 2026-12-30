@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { motion } from "framer-motion";
+import { motion, useScroll, useSpring } from "framer-motion";
 import { ThemeToggle } from "./ui";
 
 const LINKS = [
@@ -16,6 +16,8 @@ const LINKS = [
 export default function Nav() {
   const [active, setActive] = useState("");
   const [menu, setMenu] = useState(false);
+  const { scrollYProgress } = useScroll();
+  const progress = useSpring(scrollYProgress, { stiffness: 140, damping: 28, mass: 0.4 });
   useEffect(() => {
     const obs = new IntersectionObserver(
       (es) => es.forEach((e) => e.isIntersecting && setActive(e.target.id)),
@@ -72,6 +74,11 @@ export default function Nav() {
           Let&apos;s work together
         </a>
       </div>
+      <motion.span
+        aria-hidden
+        className="absolute inset-x-0 top-[62px] block h-[2px] origin-left bg-gradient-to-r from-gold/60 via-gold to-gold/60"
+        style={{ scaleX: progress }}
+      />
       {menu && (
         <div id="exec-menu" className="border-t border-line bg-bg px-6 py-3 lg:hidden">
           {[...LINKS, ["#contact", "Contact"] as const].map(([href, label]) => (
